@@ -20,7 +20,13 @@ export function extractErrorMessage(err: unknown): string {
     }
     if (Array.isArray(detail) && detail.length > 0) {
       return detail
-        .map((item) => item?.msg || JSON.stringify(item))
+        .map((item) => {
+          const loc = Array.isArray(item?.loc)
+            ? item.loc.filter((part: unknown) => part !== "body").join(".")
+            : "";
+          const msg = item?.msg || JSON.stringify(item);
+          return loc ? `${loc}: ${msg}` : msg;
+        })
         .join("; ");
     }
     if (err.message) {

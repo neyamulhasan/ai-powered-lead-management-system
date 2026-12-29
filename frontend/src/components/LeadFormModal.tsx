@@ -93,6 +93,7 @@ export function LeadFormModal({
                 id="lead-name"
                 name="name"
                 type="text"
+                autoComplete="name"
                 required
                 value={name}
                 onChange={(e) => setName(e.target.value)}
@@ -109,6 +110,7 @@ export function LeadFormModal({
                 id="lead-email"
                 name="email"
                 type="email"
+                autoComplete="email"
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
@@ -127,6 +129,7 @@ export function LeadFormModal({
                 id="lead-phone"
                 name="phone"
                 type="text"
+                autoComplete="tel"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
                 placeholder="+1-555-0100"
@@ -142,6 +145,7 @@ export function LeadFormModal({
                 id="lead-company"
                 name="company"
                 type="text"
+                autoComplete="organization"
                 value={company}
                 onChange={(e) => setCompany(e.target.value)}
                 placeholder="Acme Corp"

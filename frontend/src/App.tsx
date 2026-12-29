@@ -31,6 +31,7 @@ export function App() {
   const [selectedLeadId, setSelectedLeadId] = useState<number | null>(null);
 
   const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<LeadStatus | "">("");
   const [tempFilter, setTempFilter] = useState<LeadTemperature | "">("");
 
@@ -49,30 +50,50 @@ export function App() {
   const [detailError, setDetailError] = useState<string | null>(null);
   const [detailNotice, setDetailNotice] = useState<string | null>(null);
 
-  const loadDashboardAndLeads = useCallback(async () => {
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setDebouncedSearch(search);
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [search]);
+
+  const loadStats = useCallback(async () => {
+    try {
+      const statsData = await fetchDashboardStats();
+      setStats(statsData);
+    } catch (err) {
+      setPageError(extractErrorMessage(err));
+    }
+  }, []);
+
+  const loadLeads = useCallback(async () => {
     setLoadingList(true);
     setPageError(null);
     try {
-      const [statsData, leadsData] = await Promise.all([
-        fetchDashboardStats(),
-        fetchLeads({
-          search,
-          status: statusFilter,
-          temperature: tempFilter,
-        }),
-      ]);
-      setStats(statsData);
+      const leadsData = await fetchLeads({
+        search: debouncedSearch,
+        status: statusFilter,
+        temperature: tempFilter,
+      });
       setLeads(leadsData.items);
     } catch (err) {
       setPageError(extractErrorMessage(err));
     } finally {
       setLoadingList(false);
     }
-  }, [search, statusFilter, tempFilter]);
+  }, [debouncedSearch, statusFilter, tempFilter]);
+
+  const loadDashboardAndLeads = useCallback(async () => {
+    await Promise.all([loadStats(), loadLeads()]);
+  }, [loadStats, loadLeads]);
 
   useEffect(() => {
-    loadDashboardAndLeads();
-  }, [loadDashboardAndLeads]);
+    loadStats();
+  }, [loadStats]);
+
+  useEffect(() => {
+    loadLeads();
+  }, [loadLeads]);
 
   const selectLead = useCallback(async (leadId: number) => {
     setSelectedLeadId(leadId);
@@ -246,6 +267,7 @@ export function App() {
             id="lead-search"
             name="search"
             type="text"
+            autoComplete="off"
             aria-label="Search leads"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
