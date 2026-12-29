@@ -11,9 +11,11 @@ from app.schemas.lead import (
     LeadListResponse,
     LeadStatusUpdate,
     LeadUpdate,
+    NotifyLeadResponse,
 )
 from app.services import lead_service, lead_workflow
 from app.services.ai_service import GeminiAIService, get_ai_service
+from app.services.email_service import ResendEmailService, get_email_service
 
 router = APIRouter(prefix="/api/leads", tags=["Leads"])
 
@@ -33,8 +35,14 @@ def create_lead(
     payload: LeadCreate,
     db: Session = Depends(get_db),
     ai_service: GeminiAIService = Depends(get_ai_service),
+    email_service: ResendEmailService = Depends(get_email_service),
 ) -> LeadCreateResponse:
-    return lead_workflow.create_lead_workflow(db, payload, ai_service=ai_service)
+    return lead_workflow.create_lead_workflow(
+        db,
+        payload,
+        ai_service=ai_service,
+        email_service=email_service,
+    )
 
 
 @router.get("", response_model=LeadListResponse)
@@ -101,6 +109,32 @@ def analyze_lead(
     return AnalyzeLeadResponse(
         lead=lead_service.serialize_lead_detail(refreshed_lead),
         analysis=analysis,
+    )
+
+
+@router.post("/{lead_id}/notify", response_model=NotifyLeadResponse)
+def notify_lead(
+    lead_id: int,
+    db: Session = Depends(get_db),
+    email_service: ResendEmailService = Depends(get_email_service),
+) -> NotifyLeadResponse:
+    lead = _get_lead_or_404(db, lead_id)
+    log, step_status, already_notified = lead_workflow.run_notification_for_lead(
+        db, lead, email_service
+    )
+    if step_status.status == "failed":
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail=step_status.detail or "Notification failed.",
+        )
+
+    refreshed_lead = lead_service.get_lead_by_id(db, lead.id)
+    assert refreshed_lead is not None
+    return NotifyLeadResponse(
+        lead=lead_service.serialize_lead_detail(refreshed_lead),
+        notification=log,
+        already_notified=already_notified,
+        detail=step_status.detail or "Notification accepted by provider.",
     )
 
 

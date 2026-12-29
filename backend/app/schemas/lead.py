@@ -140,6 +140,14 @@ class AnalyzeLeadResponse(BaseModel):
     status: Literal["succeeded"] = "succeeded"
 
 
+class NotifyLeadResponse(BaseModel):
+    lead: LeadDetailResponse
+    notification: NotificationLogRead
+    status: Literal["accepted"] = "accepted"
+    already_notified: bool = False
+    detail: str
+
+
 class LeadListResponse(BaseModel):
     items: list[LeadResponse]
     total: int

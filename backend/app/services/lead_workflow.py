@@ -1,8 +1,9 @@
 import logging
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models import Lead, LeadAnalysis
+from app.models import Lead, LeadAnalysis, NotificationLog, NotificationStatus
 from app.schemas.lead import (
     LeadCreate,
     LeadCreateResponse,
@@ -10,6 +11,7 @@ from app.schemas.lead import (
 )
 from app.services import lead_service
 from app.services.ai_service import AIServiceError, GeminiAIService
+from app.services.email_service import EmailServiceError, ResendEmailService
 
 logger = logging.getLogger("lead_management.workflow")
 
@@ -47,19 +49,100 @@ def run_ai_analysis_for_lead(
     )
 
 
+def run_notification_for_lead(
+    db: Session,
+    lead: Lead,
+    email_service: ResendEmailService,
+    analysis: LeadAnalysis | None = None,
+) -> tuple[NotificationLog, ProcessingStepStatus, bool]:
+    """
+    Send a lead notification via Resend while preventing duplicate sends
+    if an accepted notification log already exists for the lead.
+    """
+    existing_accepted = db.scalar(
+        select(NotificationLog)
+        .where(
+            NotificationLog.lead_id == lead.id,
+            NotificationLog.status == NotificationStatus.ACCEPTED.value,
+        )
+        .order_by(NotificationLog.created_at.desc(), NotificationLog.id.desc())
+    )
+    if existing_accepted is not None:
+        return (
+            existing_accepted,
+            ProcessingStepStatus(
+                status="accepted",
+                detail="Notification already accepted by provider; duplicate send prevented.",
+            ),
+            True,
+        )
+
+    attempt_count = len(lead.notifications) + 1
+    idempotency_key = f"lead-{lead.id}-attempt-{attempt_count}"
+    latest_analysis = analysis or (lead.analyses[0] if lead.analyses else None)
+
+    try:
+        send_result = email_service.send_lead_notification(
+            lead=lead,
+            analysis=latest_analysis,
+            idempotency_key=idempotency_key,
+        )
+    except EmailServiceError as exc:
+        logger.warning("Email notification failed for lead_id=%s: %s", lead.id, exc)
+        failed_log = NotificationLog(
+            lead_id=lead.id,
+            provider="resend",
+            status=NotificationStatus.FAILED.value,
+            error_message=str(exc),
+            provider_message_id=None,
+        )
+        db.add(failed_log)
+        db.commit()
+        db.refresh(failed_log)
+        return (
+            failed_log,
+            ProcessingStepStatus(status="failed", detail=str(exc)),
+            False,
+        )
+
+    accepted_log = NotificationLog(
+        lead_id=lead.id,
+        provider=send_result.provider,
+        status=NotificationStatus.ACCEPTED.value,
+        error_message=None,
+        provider_message_id=send_result.provider_message_id,
+    )
+    db.add(accepted_log)
+    db.commit()
+    db.refresh(accepted_log)
+    return (
+        accepted_log,
+        ProcessingStepStatus(
+            status="accepted",
+            detail="Provider accepted notification request (delivery is asynchronous).",
+        ),
+        False,
+    )
+
+
 def create_lead_workflow(
     db: Session,
     payload: LeadCreate,
     ai_service: GeminiAIService,
+    email_service: ResendEmailService,
 ) -> LeadCreateResponse:
     """
     Execute lead creation workflow reliably:
     1. Save lead to database (never rolled back by downstream failures).
     2. Attempt AI analysis and store successful result.
-    3. Return lead and independent processing statuses.
+    3. Attempt email notification and log result.
+    4. Return lead and independent processing statuses.
     """
     lead = lead_service.create_lead(db, payload)
-    _, ai_status = run_ai_analysis_for_lead(db, lead, ai_service)
+    analysis, ai_status = run_ai_analysis_for_lead(db, lead, ai_service)
+    _, email_status, _ = run_notification_for_lead(
+        db, lead, email_service, analysis=analysis
+    )
 
     refreshed_lead = lead_service.get_lead_by_id(db, lead.id)
     assert refreshed_lead is not None
@@ -67,7 +150,5 @@ def create_lead_workflow(
     return LeadCreateResponse(
         lead=lead_service.serialize_lead_detail(refreshed_lead),
         ai_analysis=ai_status,
-        email_notification=ProcessingStepStatus(
-            status="skipped", detail="Notification not configured yet."
-        ),
+        email_notification=email_status,
     )
