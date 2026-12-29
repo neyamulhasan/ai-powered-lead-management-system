@@ -52,15 +52,26 @@ def test_update_lead_and_status(client):
 
     put_res = client.put(
         f"/api/leads/{lead_id}",
-        json={"name": "Jane Updated", "company": "Acme Global"},
+        json={"name": "Jane Updated", "company": "Acme Global", "phone": None},
     )
     assert put_res.status_code == 200
     assert put_res.json()["name"] == "Jane Updated"
     assert put_res.json()["company"] == "Acme Global"
+    assert put_res.json()["phone"] is None
 
     patch_res = client.patch(f"/api/leads/{lead_id}/status", json={"status": "Contacted"})
     assert patch_res.status_code == 200
     assert patch_res.json()["status"] == "Contacted"
+
+
+def test_search_escapes_sql_wildcards(client):
+    client.post("/api/leads", json=_sample_payload(name="Regular Lead", message="Standard inquiry"))
+    client.post("/api/leads", json=_sample_payload(name="Discount Lead", email="d@example.com", message="100% ready"))
+
+    res = client.get("/api/leads", params={"search": "100%"})
+    assert res.status_code == 200
+    assert res.json()["total"] == 1
+    assert res.json()["items"][0]["name"] == "Discount Lead"
 
 
 def test_delete_lead(client):

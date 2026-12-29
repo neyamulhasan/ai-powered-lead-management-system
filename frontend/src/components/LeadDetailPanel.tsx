@@ -96,10 +96,15 @@ export function LeadDetailPanel({
       )}
 
       <div>
-        <label className="block text-xs font-semibold uppercase tracking-wide text-slate-500">
+        <label
+          htmlFor="detail-lead-status"
+          className="block text-xs font-semibold uppercase tracking-wide text-slate-500"
+        >
           Business Status
         </label>
         <select
+          id="detail-lead-status"
+          name="status"
           value={lead.status}
           onChange={(e) => onStatusChange(lead.id, e.target.value as LeadStatus)}
           className="mt-1 w-full rounded-md border border-slate-300 px-3 py-1.5 text-sm focus:border-slate-900 focus:outline-none"

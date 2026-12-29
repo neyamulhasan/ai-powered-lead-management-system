@@ -243,13 +243,18 @@ export function App() {
 
         <div className="flex flex-wrap items-center gap-3 rounded-lg border border-slate-200 bg-white p-3 shadow-sm">
           <input
+            id="lead-search"
+            name="search"
             type="text"
+            aria-label="Search leads"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search by name, email, company, or message..."
             className="min-w-[220px] flex-1 rounded-md border border-slate-300 px-3 py-1.5 text-sm focus:border-slate-900 focus:outline-none"
           />
           <select
+            id="filter-status"
+            name="status_filter"
             aria-label="Filter by status"
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value as LeadStatus | "")}
@@ -262,6 +267,8 @@ export function App() {
             <option value="Closed">Closed</option>
           </select>
           <select
+            id="filter-temperature"
+            name="temperature_filter"
             aria-label="Filter by AI classification"
             value={tempFilter}
             onChange={(e) => setTempFilter(e.target.value as LeadTemperature | "")}

@@ -49,11 +49,13 @@ export function LeadFormModal({
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
+    const cleanedPhone = phone.trim();
+    const cleanedCompany = company.trim();
     await onSubmit({
       name: name.trim(),
       email: email.trim(),
-      phone: phone.trim() || undefined,
-      company: company.trim() || undefined,
+      phone: initialLead ? cleanedPhone || null : cleanedPhone || undefined,
+      company: initialLead ? cleanedCompany || null : cleanedCompany || undefined,
       message: message.trim(),
       status,
     });
@@ -84,10 +86,12 @@ export function LeadFormModal({
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <label className="block text-sm font-medium text-slate-700">
+              <label htmlFor="lead-name" className="block text-sm font-medium text-slate-700">
                 Name *
               </label>
               <input
+                id="lead-name"
+                name="name"
                 type="text"
                 required
                 value={name}
@@ -98,10 +102,12 @@ export function LeadFormModal({
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-slate-700">
+              <label htmlFor="lead-email" className="block text-sm font-medium text-slate-700">
                 Email *
               </label>
               <input
+                id="lead-email"
+                name="email"
                 type="email"
                 required
                 value={email}
@@ -114,10 +120,12 @@ export function LeadFormModal({
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <label className="block text-sm font-medium text-slate-700">
+              <label htmlFor="lead-phone" className="block text-sm font-medium text-slate-700">
                 Phone
               </label>
               <input
+                id="lead-phone"
+                name="phone"
                 type="text"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
@@ -127,10 +135,12 @@ export function LeadFormModal({
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-slate-700">
+              <label htmlFor="lead-company" className="block text-sm font-medium text-slate-700">
                 Company
               </label>
               <input
+                id="lead-company"
+                name="company"
                 type="text"
                 value={company}
                 onChange={(e) => setCompany(e.target.value)}
@@ -141,10 +151,12 @@ export function LeadFormModal({
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-slate-700">
+            <label htmlFor="lead-status" className="block text-sm font-medium text-slate-700">
               Status
             </label>
             <select
+              id="lead-status"
+              name="status"
               value={status}
               onChange={(e) => setStatus(e.target.value as LeadStatus)}
               className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-slate-900 focus:outline-none"
@@ -158,10 +170,12 @@ export function LeadFormModal({
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-slate-700">
+            <label htmlFor="lead-message" className="block text-sm font-medium text-slate-700">
               Message *
             </label>
             <textarea
+              id="lead-message"
+              name="message"
               required
               rows={4}
               value={message}

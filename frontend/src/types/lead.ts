@@ -65,8 +65,8 @@ export interface DashboardStats {
 export interface LeadPayload {
   name: string;
   email: string;
-  phone?: string;
-  company?: string;
+  phone?: string | null;
+  company?: string | null;
   message: string;
   status?: LeadStatus;
 }

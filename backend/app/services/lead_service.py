@@ -78,15 +78,22 @@ def list_leads(
         stmt = stmt.where(Lead.status == status.value)
 
     if search:
-        term = f"%{search.strip()}%"
-        stmt = stmt.where(
-            or_(
-                Lead.name.ilike(term),
-                Lead.email.ilike(term),
-                Lead.company.ilike(term),
-                Lead.message.ilike(term),
+        cleaned = search.strip()
+        if cleaned:
+            escaped = (
+                cleaned.replace("\\", "\\\\")
+                .replace("%", "\\%")
+                .replace("_", "\\_")
             )
-        )
+            term = f"%{escaped}%"
+            stmt = stmt.where(
+                or_(
+                    Lead.name.ilike(term, escape="\\"),
+                    Lead.email.ilike(term, escape="\\"),
+                    Lead.company.ilike(term, escape="\\"),
+                    Lead.message.ilike(term, escape="\\"),
+                )
+            )
 
     leads = list(db.scalars(stmt).all())
 
