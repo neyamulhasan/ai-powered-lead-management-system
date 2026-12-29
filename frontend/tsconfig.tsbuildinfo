@@ -1,0 +1,1 @@
+{"root":["./src/App.tsx","./src/main.tsx","./src/vite-env.d.ts","./src/api/client.ts","./src/api/leads.ts","./src/components/Badges.tsx","./src/components/DashboardStats.tsx","./src/components/LeadDetailPanel.tsx","./src/components/LeadFormModal.tsx","./src/components/LeadTable.tsx","./src/types/lead.ts"],"version":"5.9.3"}
