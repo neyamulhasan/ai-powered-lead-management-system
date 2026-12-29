@@ -2,6 +2,8 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
+from app.api.routes.dashboard import router as dashboard_router
+from app.api.routes.leads import router as leads_router
 from app.core.config import get_settings
 from app.core.logging import setup_logging
 
@@ -31,6 +33,10 @@ async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONR
         status_code=500,
         content={"detail": "An unexpected internal server error occurred."},
     )
+
+
+app.include_router(leads_router)
+app.include_router(dashboard_router)
 
 
 @app.get("/health", tags=["Health"])
