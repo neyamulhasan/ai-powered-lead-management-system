@@ -134,6 +134,12 @@ class LeadCreateResponse(BaseModel):
     email_notification: ProcessingStepStatus
 
 
+class AnalyzeLeadResponse(BaseModel):
+    lead: LeadDetailResponse
+    analysis: LeadAnalysisRead
+    status: Literal["succeeded"] = "succeeded"
+
+
 class LeadListResponse(BaseModel):
     items: list[LeadResponse]
     total: int

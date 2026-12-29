@@ -4,15 +4,16 @@ from sqlalchemy.orm import Session
 from app.db.session import get_db
 from app.models.enums import LeadStatus, LeadTemperature
 from app.schemas.lead import (
+    AnalyzeLeadResponse,
     LeadCreate,
     LeadCreateResponse,
     LeadDetailResponse,
     LeadListResponse,
     LeadStatusUpdate,
     LeadUpdate,
-    ProcessingStepStatus,
 )
-from app.services import lead_service
+from app.services import lead_service, lead_workflow
+from app.services.ai_service import GeminiAIService, get_ai_service
 
 router = APIRouter(prefix="/api/leads", tags=["Leads"])
 
@@ -28,13 +29,12 @@ def _get_lead_or_404(db: Session, lead_id: int):
 
 
 @router.post("", response_model=LeadCreateResponse, status_code=status.HTTP_201_CREATED)
-def create_lead(payload: LeadCreate, db: Session = Depends(get_db)) -> LeadCreateResponse:
-    lead = lead_service.create_lead(db, payload)
-    return LeadCreateResponse(
-        lead=lead_service.serialize_lead_detail(lead),
-        ai_analysis=ProcessingStepStatus(status="skipped", detail="AI analysis not configured yet."),
-        email_notification=ProcessingStepStatus(status="skipped", detail="Notification not configured yet."),
-    )
+def create_lead(
+    payload: LeadCreate,
+    db: Session = Depends(get_db),
+    ai_service: GeminiAIService = Depends(get_ai_service),
+) -> LeadCreateResponse:
+    return lead_workflow.create_lead_workflow(db, payload, ai_service=ai_service)
 
 
 @router.get("", response_model=LeadListResponse)
@@ -80,6 +80,28 @@ def update_lead_status(
     lead = _get_lead_or_404(db, lead_id)
     updated = lead_service.update_lead_status(db, lead, payload.status)
     return lead_service.serialize_lead_detail(updated)
+
+
+@router.post("/{lead_id}/analyze", response_model=AnalyzeLeadResponse)
+def analyze_lead(
+    lead_id: int,
+    db: Session = Depends(get_db),
+    ai_service: GeminiAIService = Depends(get_ai_service),
+) -> AnalyzeLeadResponse:
+    lead = _get_lead_or_404(db, lead_id)
+    analysis, step_status = lead_workflow.run_ai_analysis_for_lead(db, lead, ai_service)
+    if analysis is None:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail=step_status.detail or "AI analysis failed.",
+        )
+
+    refreshed_lead = lead_service.get_lead_by_id(db, lead.id)
+    assert refreshed_lead is not None
+    return AnalyzeLeadResponse(
+        lead=lead_service.serialize_lead_detail(refreshed_lead),
+        analysis=analysis,
+    )
 
 
 @router.delete("/{lead_id}", status_code=status.HTTP_204_NO_CONTENT)
