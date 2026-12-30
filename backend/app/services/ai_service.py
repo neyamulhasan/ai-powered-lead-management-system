@@ -79,7 +79,7 @@ class GeminiAIService:
         if not self.settings.GEMINI_API_KEY.strip():
             raise AIServiceError("GEMINI_API_KEY is not configured.")
 
-        model = self.settings.GEMINI_MODEL.strip() or "gemini-2.5-flash"
+        model = self.settings.GEMINI_MODEL.strip() or "gemini-3.5-flash-lite"
         url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
 
         request_body = {

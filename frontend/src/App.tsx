@@ -117,6 +117,8 @@ export function App() {
     setFormSubmitting(true);
     setFormError(null);
     setBannerNotice(null);
+    setDetailError(null);
+    setDetailNotice(null);
 
     try {
       if (editingLead) {

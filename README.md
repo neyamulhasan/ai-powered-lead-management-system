@@ -156,7 +156,7 @@ Copy `.env.example` to `.env` in the repository root (and `frontend/.env.example
 |---|---|
 | `DATABASE_URL` | PostgreSQL connection string from Supabase (defaults to local SQLite `sqlite:///./leads.db` if omitted) |
 | `GEMINI_API_KEY` | Google AI Studio / Gemini API key |
-| `GEMINI_MODEL` | Gemini model name (e.g., `gemini-2.5-flash`) |
+| `GEMINI_MODEL` | Gemini model name (e.g., `gemini-3.5-flash-lite`) |
 | `RESEND_API_KEY` | Resend API key |
 | `NOTIFICATION_EMAIL` | Destination email address for new lead alerts |
 | `EMAIL_FROM` | Verified sender address (e.g., `Lead System <onboarding@resend.dev>`) |
