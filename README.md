@@ -4,6 +4,7 @@ A full-stack lead management application built with **FastAPI**, **PostgreSQL (S
 
 ### Live Demo
 
+- **Video Demo (YouTube):** https://youtu.be/ny156HCT77w
 - **Frontend App (Vercel):** https://ai-powered-lead-management-system-opal.vercel.app
 - **API Docs (Swagger):** https://ai-lead-management-api-fpvx.onrender.com/docs
 - **Backend Health Check (Render):** https://ai-lead-management-api-fpvx.onrender.com/health
