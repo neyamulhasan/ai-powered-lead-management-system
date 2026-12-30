@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { extractErrorMessage } from "./api/client";
+import { apiBaseUrl, extractErrorMessage } from "./api/client";
 import {
   createLead,
   deleteLead,
@@ -239,17 +239,27 @@ export function App() {
               FastAPI + PostgreSQL + Gemini AI + Resend Notifications
             </p>
           </div>
-          <button
-            type="button"
-            onClick={() => {
-              setEditingLead(null);
-              setFormError(null);
-              setFormOpen(true);
-            }}
-            className="rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800"
-          >
-            + New Lead
-          </button>
+          <div className="flex items-center gap-3">
+            <a
+              href={`${apiBaseUrl}/docs`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="rounded-md border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+            >
+              API Docs
+            </a>
+            <button
+              type="button"
+              onClick={() => {
+                setEditingLead(null);
+                setFormError(null);
+                setFormOpen(true);
+              }}
+              className="rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800"
+            >
+              + New Lead
+            </button>
+          </div>
         </div>
       </header>
 
