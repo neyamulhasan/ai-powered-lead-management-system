@@ -5,8 +5,8 @@ A full-stack lead management application built with **FastAPI**, **PostgreSQL (S
 ### Live Demo
 
 - **Frontend App (Vercel):** https://ai-powered-lead-management-system-opal.vercel.app
-- **Backend API (Render):** https://ai-lead-management-api-fpvx.onrender.com
 - **API Docs (Swagger):** https://ai-lead-management-api-fpvx.onrender.com/docs
+- **Backend Health Check (Render):** https://ai-lead-management-api-fpvx.onrender.com/health
 
 > *Note: The backend runs on Render's free tier, so the first request after idle time may take ~30–50 seconds to wake up.*
 
