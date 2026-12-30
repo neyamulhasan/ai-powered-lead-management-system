@@ -9,7 +9,7 @@ export const apiClient = axios.create({
   headers: {
     "Content-Type": "application/json",
   },
-  timeout: 25000,
+  timeout: 60000,
 });
 
 export function extractErrorMessage(err: unknown): string {

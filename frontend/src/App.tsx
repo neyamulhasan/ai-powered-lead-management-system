@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { apiBaseUrl, extractErrorMessage } from "./api/client";
 import {
+  checkBackendHealth,
   createLead,
   deleteLead,
   fetchDashboardStats,
@@ -37,6 +38,9 @@ export function App() {
 
   const [loadingList, setLoadingList] = useState(true);
   const [loadingDetail, setLoadingDetail] = useState(false);
+  const [backendState, setBackendState] = useState<
+    "connecting" | "waking" | "connected" | "error"
+  >("connecting");
   const [pageError, setPageError] = useState<string | null>(null);
   const [bannerNotice, setBannerNotice] = useState<{
     message: string;
@@ -64,7 +68,9 @@ export function App() {
     try {
       const statsData = await fetchDashboardStats();
       setStats(statsData);
+      setBackendState("connected");
     } catch (err) {
+      setBackendState("error");
       setPageError(extractErrorMessage(err));
     }
   }, []);
@@ -72,6 +78,9 @@ export function App() {
   const loadLeads = useCallback(async () => {
     setLoadingList(true);
     setPageError(null);
+    const slowTimer = window.setTimeout(() => {
+      setBackendState((prev) => (prev === "connected" ? prev : "waking"));
+    }, 2000);
     try {
       const leadsData = await fetchLeads({
         search: debouncedSearch,
@@ -79,12 +88,33 @@ export function App() {
         temperature: tempFilter,
       });
       setLeads(leadsData.items);
+      setBackendState("connected");
     } catch (err) {
+      setBackendState("error");
       setPageError(extractErrorMessage(err));
     } finally {
+      window.clearTimeout(slowTimer);
       setLoadingList(false);
     }
   }, [debouncedSearch, statusFilter, tempFilter]);
+
+  const verifyAndRefresh = useCallback(async () => {
+    setBackendState("connecting");
+    setPageError(null);
+    const slowTimer = window.setTimeout(() => {
+      setBackendState((prev) => (prev === "connected" ? prev : "waking"));
+    }, 2000);
+    try {
+      await checkBackendHealth();
+      setBackendState("connected");
+      await Promise.all([loadStats(), loadLeads()]);
+    } catch (err) {
+      setBackendState("error");
+      setPageError(extractErrorMessage(err));
+    } finally {
+      window.clearTimeout(slowTimer);
+    }
+  }, [loadStats, loadLeads]);
 
   const loadDashboardAndLeads = useCallback(async () => {
     await Promise.all([loadStats(), loadLeads()]);
@@ -264,6 +294,57 @@ export function App() {
       </header>
 
       <main className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6">
+        <div
+          className={`flex flex-wrap items-center justify-between gap-2 rounded-lg border px-4 py-2.5 text-xs ${
+            backendState === "connected"
+              ? "border-emerald-200 bg-emerald-50/70 text-emerald-900"
+              : backendState === "error"
+                ? "border-red-200 bg-red-50 text-red-800"
+                : "border-amber-200 bg-amber-50 text-amber-900"
+          }`}
+        >
+          <div className="flex flex-wrap items-center gap-2">
+            <span
+              className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 font-semibold ${
+                backendState === "connected"
+                  ? "bg-emerald-100 text-emerald-800"
+                  : backendState === "error"
+                    ? "bg-red-100 text-red-800"
+                    : "bg-amber-100 text-amber-900"
+              }`}
+            >
+              <span
+                className={`h-2 w-2 rounded-full ${
+                  backendState === "connected"
+                    ? "bg-emerald-500"
+                    : backendState === "error"
+                      ? "bg-red-500"
+                      : "animate-pulse bg-amber-500"
+                }`}
+              />
+              {backendState === "connected"
+                ? "Backend connected"
+                : backendState === "error"
+                  ? "Backend waking up / unreachable"
+                  : "Waking up backend..."}
+            </span>
+            <span>
+              {backendState === "connected"
+                ? "Free-tier hosting notice: backend sleeps after 15 min of inactivity and may take ~30–50s to wake up — refresh and wait if a request pauses."
+                : "Free-tier hosting notice: the backend sleeps after 15 min of inactivity and takes ~30–50s to start. Please wait and click Refresh if needed."}
+            </span>
+          </div>
+          {backendState !== "connected" && (
+            <button
+              type="button"
+              onClick={verifyAndRefresh}
+              className="shrink-0 rounded border border-current px-2.5 py-1 font-medium hover:bg-white/60"
+            >
+              Refresh / Retry
+            </button>
+          )}
+        </div>
+
         <DashboardStatsPanel stats={stats} loading={loadingList} />
 
         {pageError && (

@@ -17,6 +17,11 @@ export interface LeadQueryFilters {
   temperature?: LeadTemperature | "";
 }
 
+export async function checkBackendHealth(): Promise<{ status: string }> {
+  const { data } = await apiClient.get<{ status: string }>("/health");
+  return data;
+}
+
 export async function fetchDashboardStats(): Promise<DashboardStats> {
   const { data } = await apiClient.get<DashboardStats>("/api/dashboard/stats");
   return data;
