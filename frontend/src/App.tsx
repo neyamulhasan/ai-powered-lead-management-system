@@ -38,7 +38,10 @@ export function App() {
   const [loadingList, setLoadingList] = useState(true);
   const [loadingDetail, setLoadingDetail] = useState(false);
   const [pageError, setPageError] = useState<string | null>(null);
-  const [bannerNotice, setBannerNotice] = useState<string | null>(null);
+  const [bannerNotice, setBannerNotice] = useState<{
+    message: string;
+    tone: "success" | "error";
+  } | null>(null);
 
   const [formOpen, setFormOpen] = useState(false);
   const [editingLead, setEditingLead] = useState<Lead | null>(null);
@@ -120,11 +123,16 @@ export function App() {
         const updated = await updateLead(editingLead.id, payload);
         setSelectedLead(updated);
         setSelectedLeadId(updated.id);
-        setBannerNotice(`Updated lead "${updated.name}".`);
+        setBannerNotice({
+          message: `Updated lead "${updated.name}".`,
+          tone: "success",
+        });
       } else {
         const created = await createLead(payload);
         setSelectedLead(created.lead);
         setSelectedLeadId(created.lead.id);
+        const aiFailed = created.ai_analysis.status === "failed";
+        const emailFailed = created.email_notification.status === "failed";
         const aiMsg =
           created.ai_analysis.status === "succeeded"
             ? "AI analysis completed."
@@ -133,7 +141,10 @@ export function App() {
           created.email_notification.status === "accepted"
             ? "Resend accepted notification."
             : `Email failed (${created.email_notification.detail || "retry available"}).`;
-        setBannerNotice(`Lead created. ${aiMsg} ${emailMsg}`);
+        setBannerNotice({
+          message: `Lead created. ${aiMsg} ${emailMsg}`,
+          tone: aiFailed || emailFailed ? "error" : "success",
+        });
       }
       setFormOpen(false);
       setEditingLead(null);
@@ -168,7 +179,7 @@ export function App() {
         setSelectedLeadId(null);
         setSelectedLead(null);
       }
-      setBannerNotice("Lead deleted.");
+      setBannerNotice({ message: "Lead deleted.", tone: "success" });
       await loadDashboardAndLeads();
     } catch (err) {
       setPageError(extractErrorMessage(err));
@@ -250,12 +261,22 @@ export function App() {
         )}
 
         {bannerNotice && (
-          <div className="flex items-center justify-between rounded-md border border-slate-200 bg-white px-4 py-3 text-sm text-slate-800 shadow-sm">
-            <span>{bannerNotice}</span>
+          <div
+            className={`flex items-center justify-between rounded-md border px-4 py-3 text-sm shadow-sm ${
+              bannerNotice.tone === "error"
+                ? "border-red-200 bg-red-50 text-red-700"
+                : "border-emerald-200 bg-emerald-50 text-emerald-800"
+            }`}
+          >
+            <span>{bannerNotice.message}</span>
             <button
               type="button"
               onClick={() => setBannerNotice(null)}
-              className="text-xs text-slate-500 hover:text-slate-800"
+              className={`text-xs font-medium ${
+                bannerNotice.tone === "error"
+                  ? "text-red-600 hover:text-red-800"
+                  : "text-emerald-700 hover:text-emerald-900"
+              }`}
             >
               Dismiss
             </button>
