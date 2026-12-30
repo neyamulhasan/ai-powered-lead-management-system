@@ -1,3 +1,4 @@
+import hashlib
 import logging
 
 from sqlalchemy import select
@@ -78,7 +79,10 @@ def run_notification_for_lead(
         )
 
     attempt_count = len(lead.notifications) + 1
-    idempotency_key = f"lead-{lead.id}-attempt-{attempt_count}"
+    lead_fingerprint = hashlib.sha256(
+        f"{lead.id}:{lead.email}:{lead.created_at.isoformat()}".encode("utf-8")
+    ).hexdigest()[:12]
+    idempotency_key = f"lead-{lead.id}-{lead_fingerprint}-attempt-{attempt_count}"
     latest_analysis = analysis or (lead.analyses[0] if lead.analyses else None)
 
     try:
